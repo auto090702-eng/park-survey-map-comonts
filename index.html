@@ -8,26 +8,22 @@
 <style>
   :root{
     --ink:#1d2421;--sub:#5d6662;--line:#dde3e0;--soft:#f4f6f5;--bg:#fff;--accent:#d9502b;
-    /* 目撃区分：普段見る / たまに見る / 見ない */
-    --p1:#a9cdef;--p2:#2b7de1; /* 公園アイコン：33.3〜66.7% / 66.7%以上 */
-    --g0:#6e9958;--g1:#b7ccac;--g2:#bc9dc9;
+    --p1:#a9cdef;--p2:#2b7de1;                 /* 公園アイコン：33.3〜66.7% / 66.7%以上 */
+    --g0:#6e9958;--g1:#b7ccac;--g2:#bc9dc9;   /* 目撃区分：普段見る / たまに見る / 見ない */
+    --pw:390px;                                /* パネルの幅（PC） */
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
     font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
   button,input,textarea{font:inherit;color:inherit}
-  #app{display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
-  header{grid-column:1/-1;display:flex;align-items:baseline;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-  header h1{margin:0;font-size:18px;letter-spacing:.02em}
-  header .sub{font-size:13px;color:var(--sub)}
-  #mapwrap{position:relative;min-height:0}
+  #mapwrap{position:fixed;inset:0}
   #map{position:absolute;inset:0}
-  #panel{border-left:1px solid var(--line);overflow-y:auto;min-height:0;padding:16px 18px 28px}
+
+  /* 地図の凡例 */
   .legend{position:absolute;left:10px;bottom:40px;z-index:2;background:rgba(255,255,255,.95);border-radius:8px;pointer-events:none;
     box-shadow:0 1px 6px rgba(0,0,0,.2);padding:8px 11px;font-size:13px;line-height:1.65}
   .legend b{display:block;font-size:12px;margin-bottom:2px}
   .legend .row{display:flex;align-items:center;gap:7px}
-  .legend i{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
 
   /* 公園アイコン */
   .pin{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;
@@ -44,48 +40,43 @@
   .dot.lv0{background:#fff}.dot.lv1{background:var(--p1)}.dot.lv2{background:var(--p2)}
   .dot.none{background:#fff;border-style:dashed;border-color:#a3a9ad}
 
-  /* パネル */
-  h2{font-size:19px;margin:0 0 2px;line-height:1.35}
+  /* 公園のパネル */
+  #panel{position:fixed;z-index:10;top:0;right:0;bottom:0;width:var(--pw);background:#fff;border-left:1px solid var(--line);
+    box-shadow:-3px 0 14px rgba(0,0,0,.12);overflow-y:auto;padding:16px 18px 28px;transform:translateX(105%);transition:transform .22s}
+  #panel.show{transform:none}
+  .ph{display:flex;align-items:flex-start;gap:8px}
+  .ph h2{flex:1;min-width:0;font-size:19px;margin:0;line-height:1.35}
+  .x{flex:none;border:0;background:none;font-size:26px;line-height:1;color:var(--sub);cursor:pointer;padding:0 2px}
   h3{font-size:14px;margin:24px 0 8px;color:var(--sub);font-weight:600;letter-spacing:.03em}
   .meta{font-size:13px;color:var(--sub)}
-  .back{border:0;background:none;color:var(--sub);font-size:13px;padding:0;margin-bottom:10px;cursor:pointer}
-  .big{display:flex;align-items:baseline;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
-  .big b{font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
-  .big span{font-size:14px;color:var(--sub)}
-  .cmp{font-size:13px;color:var(--sub)}
-  .stack{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:10px 0 6px;background:var(--soft)}
-  .stack i{display:block;height:100%}
-  .stack i+i{border-left:1px solid #fff}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
-  td.k{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-  td.k i{width:11px;height:11px;border-radius:3px;flex:none}
-  td.k small{color:var(--sub);font-size:12px;flex-basis:100%;padding-left:18px;margin-top:-2px}
-  td.n,td.p{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  td.n{color:var(--sub);width:44px}
-  td.p{width:52px;font-weight:600}
-  .note{font-size:12px;color:var(--sub);line-height:1.6;margin-top:8px}
-  .warn{font-size:12px;background:#fff6e8;color:#7a4b00;border-radius:6px;padding:6px 9px;margin-top:8px}
-  .btns{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* 横棒 */
+  .stack{display:flex;height:44px;border-radius:6px;overflow:hidden;margin:16px 0 4px;background:var(--soft)}
+  .stack .seg{height:100%;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;
+    font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);line-height:1.15;text-align:center}
+  .stack .seg+.seg{border-left:1px solid #fff}
+  .stack .seg.g0{color:#fff}
+  .stack .seg.two span{display:block}
+  .stack .seg.two{flex-direction:column;font-size:12px}
+  .stack .seg.out span{display:none}
+  .outs{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .outs span{display:inline-flex;align-items:center;gap:4px}
+  .outs i{width:9px;height:9px;border-radius:2px}
+
+  /* 凡例（目撃区分） */
+  .keys{list-style:none;margin:10px 0 0;padding:0}
+  .keys li{display:flex;align-items:baseline;gap:7px;padding:4px 0;font-size:14px;flex-wrap:wrap}
+  .keys li i{width:11px;height:11px;border-radius:3px;flex:none;align-self:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+  .keys li small{color:var(--sub);font-size:12px}
+
+  .empty{font-size:13px;color:var(--sub);background:var(--soft);border-radius:8px;padding:12px;text-align:center;margin-top:14px}
   .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;
     padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
-  .btn:hover{background:var(--soft)}
   .btn svg{width:17px;height:17px}
   .btn.main{background:var(--ink);color:#fff;border-color:var(--ink)}
   .btn.main:hover{background:#333b37}
   .btn:disabled{opacity:.5;cursor:default}
-  .empty{font-size:13px;color:var(--sub);background:var(--soft);border-radius:8px;padding:12px;text-align:center}
-  .rank{list-style:none;margin:0;padding:0}
-  .rank li{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
-  .rank li:hover{background:var(--soft)}
-  .rank .no{width:24px;height:24px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
-  .rank .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rank .mini{width:84px;height:9px;display:flex;border-radius:3px;overflow:hidden;flex:none;background:var(--soft)}
-  .rank .mini i{display:block;height:100%}
-  .rank .v{width:40px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
-  .sort{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
-  .sort button{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}
-  .sort button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .sv{margin-top:18px}
 
   /* コメント */
   .cm{list-style:none;margin:0 0 10px;padding:0}
@@ -102,27 +93,17 @@
   .msg.err{color:#b3261e}
 
   @media (max-width:820px){
-    #app{grid-template-columns:1fr;grid-template-rows:auto 1fr 50%}
-    #panel{border-left:0;border-top:1px solid var(--line);padding:12px 14px calc(20px + env(safe-area-inset-bottom))}
-    header{padding:8px 12px}
-    header h1{font-size:15px}
-    header .sub{font-size:11px}
+    #panel{top:auto;left:0;width:auto;height:58%;border-left:0;border-radius:14px 14px 0 0;box-shadow:0 -3px 16px rgba(0,0,0,.2);
+      padding:12px 14px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%)}
     .legend{top:8px;left:8px;bottom:auto;right:56px;font-size:11px;padding:5px 8px;display:flex;flex-wrap:wrap;gap:1px 10px;line-height:1.5}
     .legend b{width:100%;font-size:10px;margin:0}
-    .legend i{width:11px;height:11px}
-    .big b{font-size:32px}
+    .legend .dot{width:11px;height:11px}
   }
 </style>
 </head>
 <body>
-<div id="app">
-  <header>
-    <h1>小さな公園で「他の利用者」を見かける頻度</h1>
-    <span class="sub" id="hdrSub"></span>
-  </header>
-  <div id="mapwrap"><div id="map"></div><div class="legend" id="legend"></div></div>
-  <aside id="panel"></aside>
-</div>
+<div id="mapwrap"><div id="map"></div><div class="legend" id="legend"></div></div>
+<aside id="panel" aria-live="polite"></aside>
 
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
 <script src="data/parks.js"></script>
@@ -130,20 +111,19 @@
 /* ===== 設定 ===== */
 // コメント用 Apps Script を「ウェブアプリ」としてデプロイしたURL（…/exec）。空ならコメント欄は「準備中」
 const COMMENT_URL = 'https://script.google.com/macros/s/AKfycbxVq71hySmbWbYTUT-bp-lX2Y2QM71kRkYrrapaeuneShOqlTLL2MnVJBKUpeSqleXffA/exec';
-// Mapbox（staff.html と同じトークン）
+// Mapbox（staff.html と同じ公開用トークン）
 const MAPBOX_TOKEN = 'pk.eyJ1IjoiYXl1dG8iLCJhIjoiY212YWN4anNpMDFoNjJ3cHVsemRrMXB5ZCJ9.eek6ek9Bu9oXWX5kpM1_0g';
 // 地図のスタイル。色付きアイコンを目立たせたいときは 'mapbox://styles/mapbox/light-v11' も可
 const MAP_STYLE = 'mapbox://styles/mapbox/streets-v12';
-const FEW = 3; // 有効回答がこれ未満の公園には「参考値」と注記
 
 /* ===== 3区分にまとめる =====
    CATS（data/parks.js）の並び：
    0 よく見る（週1回以上） 1 そこそこ見る（月に数回） 2 たまに見る（数ヶ月に1回）
    3 あまり見ない（半年〜1年に1回） 4 見たことがない 5 公園を認知していなかった（集計から除外） */
 const GROUPS=[
-  {name:'普段，利用者を見る',  detail:'週1回以上・月に数回',            idx:[0,1],col:'var(--g0)'},
-  {name:'たまに利用者を見る',  detail:'数ヶ月に1回・半年〜1年に1回',  idx:[2,3],col:'var(--g1)'},
-  {name:'利用者を見ない',      detail:'見たことがない',                  idx:[4],  col:'var(--g2)'},
+  {name:'普段，利用者を見る', detail:'週1回以上・月に数回',           idx:[0,1],col:'var(--g0)'},
+  {name:'たまに利用者を見る', detail:'数ヶ月に1回・半年〜1年に1回', idx:[2,3],col:'var(--g1)'},
+  {name:'利用者を見ない',     detail:'見たことがない',                 idx:[4],  col:'var(--g2)'},
 ];
 const LEVELS=[{min:200/3,cls:'lv2',lbl:'66.7%以上'},{min:100/3,cls:'lv1',lbl:'33.3〜66.7%'},{min:0,cls:'lv0',lbl:'33.3%未満'}];
 
@@ -153,18 +133,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const pct=v=>(Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'')+'%';
 PARKS.forEach(p=>{
   p.g=GROUPS.map(g=>g.idx.reduce((a,i)=>a+p.counts[i],0));
-  p.unaware=p.counts[5];
   p.n=p.g.reduce((a,b)=>a+b,0);
   p.share=p.n?p.g.map(c=>c/p.n*100):null;
   p.often=p.n?p.share[0]:null;
 });
-const answered=PARKS.filter(p=>p.n);
-// 公園ごとの割合を公園間で平均（ルールシートの方法）
-const AVG=GROUPS.map((_,i)=>answered.reduce((a,p)=>a+p.share[i],0)/answered.length);
-const TOTAL=answered.reduce((a,p)=>a+p.n,0);
-const UNAWARE=PARKS.reduce((a,p)=>a+p.unaware,0);
 const lvOf=p=>p.n?LEVELS.find(l=>p.often>=l.min-1e-9).cls:'none';
-$('hdrSub').textContent='有効回答 '+TOTAL+'件・'+answered.length+'公園（配布 '+PARKS.length+'公園）';
 $('legend').innerHTML='<b>普段，利用者を見る人の割合</b>'
   +LEVELS.slice().reverse().map(l=>'<div class="row"><i class="dot '+l.cls+'"></i>'+l.lbl+'</div>').join('')
   +'<div class="row"><i class="dot none"></i>有効回答なし</div>';
@@ -174,7 +147,7 @@ const wide=()=>innerWidth>820;
 mapboxgl.accessToken=MAPBOX_TOKEN;
 const map=new mapboxgl.Map({container:'map',style:MAP_STYLE,language:'ja',
   bounds:PARKS.reduce((b,p)=>b.extend([p.lng,p.lat]),new mapboxgl.LngLatBounds([PARKS[0].lng,PARKS[0].lat],[PARKS[0].lng,PARKS[0].lat])),
-  fitBoundsOptions:{padding:wide()?{top:40,right:50,bottom:40,left:190}:{top:70,right:20,bottom:20,left:20}},
+  fitBoundsOptions:{padding:wide()?{top:40,right:60,bottom:40,left:190}:{top:70,right:20,bottom:20,left:20}},
   maxZoom:19,dragRotate:false,pitchWithRotate:false,touchPitch:false});
 let fell=false;
 map.on('error',e=>{
@@ -193,84 +166,70 @@ map.on('zoom',farZoom);map.on('load',farZoom);
 const pins={};
 PARKS.forEach(p=>{
   const el=document.createElement('div');
-  el.className='pin '+lvOf(p);el.textContent=p.no;
-  el.title=p.no+' '+p.name+(p.n?'（有効回答'+p.n+'件）':'（有効回答なし）');
+  el.className='pin '+lvOf(p);el.textContent=p.no;el.title=p.no+' '+p.name;
   el.addEventListener('click',e=>{e.stopPropagation();select(p.no,true);});
   new mapboxgl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map);
   pins[p.no]=el;
 });
 
-/* ===== パネル ===== */
+/* ===== 公園のパネル ===== */
 const svUrl=p=>'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+p.lat+','+p.lng;
-const gmUrl=p=>'https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lng;
 const ICON_SV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><path d="M9 21v-6H7.5V10a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v5H15v6"/></svg>';
-const ICON_MAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 
-const stackHtml=share=>'<div class="stack">'+share.map((v,i)=>v>0?'<i style="width:'+v+'%;background:'+GROUPS[i].col+'" title="'+GROUPS[i].name+' '+pct(v)+'"></i>':'').join('')+'</div>';
-const tableHtml=(share,counts)=>'<table>'+GROUPS.map((g,i)=>'<tr><td class="k"><i style="background:'+g.col+';box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></i>'+g.name+'<small>（'+g.detail+'）</small></td>'
-  +(counts?'<td class="n">'+counts[i]+'件</td>':'')+'<td class="p">'+pct(share[i])+'</td></tr>').join('')+'</table>';
-
-let cur=null,sortKey='often';
-function overview(){
-  if(cur&&pins[cur])pins[cur].classList.remove('sel');cur=null;
-  const list=answered.slice().sort((a,b)=>sortKey==='no'?a.no-b.no:(b[sortKey]-a[sortKey])||(b.n-a.n)||(a.no-b.no));
-  const none=PARKS.filter(p=>!p.n);
-  $('panel').innerHTML=
-    '<h2>全体の結果</h2><div class="meta">地図の公園（番号）を押すと、その公園の結果とストリートビュー、コメント欄を見られます。</div>'
-   +'<div class="big"><b>'+pct(AVG[0])+'</b><span>が普段，利用者を見る</span></div>'
-   +stackHtml(AVG)+tableHtml(AVG)
-   +'<div class="note">質問：この1年間で、最寄りの小さな公園で「他の利用者」を見かけたことがありますか。<br>'
-   +'割合は公園ごとに算出し、'+answered.length+'公園で平均した値です（有効回答 '+TOTAL+'件）。'
-   +'「公園を知らなかった」（'+UNAWARE+'件）は除外しています。除草・ごみ出し・通り抜け・駐車のみの目撃は「見たことがない」として集計しています。</div>'
-   +'<h3>公園ごとの結果</h3>'
-   +'<div class="sort" id="sort"><button data-k="often">普段見る割合</button><button data-k="n">回答数</button><button data-k="no">番号順</button></div>'
-   +'<ul class="rank">'+list.map(p=>'<li data-no="'+p.no+'"><span class="dot no '+lvOf(p)+'">'+p.no+'</span>'
-     +'<span class="nm">'+esc(p.name)+' <span class="meta">'+p.n+'件</span></span>'
-     +'<span class="mini">'+p.share.map((v,i)=>v>0?'<i style="width:'+v+'%;background:'+GROUPS[i].col+'"></i>':'').join('')+'</span>'
-     +'<span class="v">'+pct(p.often)+'</span></li>').join('')+'</ul>'
-   +(none.length?'<div class="note">有効回答なし：'+none.map(p=>p.no+' '+esc(p.name)).join('、')+'</div>':'')
-   +commentBlock(0);
-  $('panel').scrollTop=0;
-  [...$('sort').children].forEach(b=>{b.classList.toggle('on',b.dataset.k===sortKey);b.onclick=()=>{sortKey=b.dataset.k;overview();};});
-  $('panel').querySelectorAll('.rank li').forEach(li=>li.onclick=()=>select(+li.dataset.no,true));
-  bindComment(0);
+// 横棒：各区分に「x件（xx%）」。入らなければ2行、それでも入らなければ棒の下に書く
+function barHtml(p){
+  return '<div class="stack" id="stack">'+p.g.map((c,i)=>c?'<div class="seg g'+i+'" data-i="'+i+'" style="width:'+p.share[i]+'%;background:'+GROUPS[i].col+'">'
+    +'<span>'+c+'件</span><span>（'+pct(p.share[i])+'）</span></div>':'').join('')+'</div><div class="outs" id="outs"></div>';
 }
+function fitBar(p){
+  const outs=[];
+  document.querySelectorAll('#stack .seg').forEach(s=>{
+    if(s.scrollWidth<=s.clientWidth+1)return;
+    s.classList.add('two');if(s.scrollWidth<=s.clientWidth+1&&s.scrollHeight<=s.clientHeight+1)return;
+    s.classList.remove('two');s.classList.add('out');
+    const i=+s.dataset.i;outs.push('<span><i style="background:'+GROUPS[i].col+'"></i>'+GROUPS[i].name+' '+p.g[i]+'件（'+pct(p.share[i])+'）</span>');
+  });
+  $('outs').innerHTML=outs.join('');
+}
+const keysHtml='<ul class="keys">'+GROUPS.map(g=>'<li><i style="background:'+g.col+'"></i>'+g.name+'<small>（'+g.detail+'）</small></li>').join('')+'</ul>';
 
+let cur=null;
 function select(no,fly){
   const p=PARKS.find(x=>x.no===no);if(!p)return;
   if(cur&&pins[cur])pins[cur].classList.remove('sel');
   cur=no;pins[no].classList.add('sel');
-  let h='<button class="back" id="back">← 全体の結果へ戻る</button>'
-    +'<h2>'+p.no+'．'+esc(p.name)+'</h2>'
-    +'<div class="meta">有効回答 '+p.n+'件'+(p.unaware?'（ほかに「公園を知らなかった」'+p.unaware+'件）':'')+'</div>';
-  if(p.n){
-    const d=p.often-AVG[0];
-    h+='<div class="big"><b>'+pct(p.often)+'</b><span>が普段，利用者を見る</span></div>'
-      +'<div class="cmp">全体平均 '+pct(AVG[0])+' より '+(Math.abs(d)<0.5?'同程度':(d>0?pct(d).replace('%','')+'ポイント高い':pct(-d).replace('%','')+'ポイント低い'))+'</div>'
-      +stackHtml(p.share)+tableHtml(p.share,p.g)
-      +(p.n<FEW?'<div class="warn">有効回答が'+p.n+'件と少ないため、割合は参考値です。</div>':'');
-  }else h+='<div class="empty" style="margin-top:12px">この公園への有効回答はありませんでした。</div>';
-  h+='<h3>周辺を見る</h3><div class="btns">'
-    +'<a class="btn main" href="'+svUrl(p)+'" target="_blank" rel="noopener">'+ICON_SV+'ストリートビュー</a>'
-    +'<a class="btn" href="'+gmUrl(p)+'" target="_blank" rel="noopener">'+ICON_MAP+'Googleマップ</a></div>'
+  $('panel').innerHTML='<div class="ph"><h2>'+p.no+'．'+esc(p.name)+'</h2><button class="x" id="close" aria-label="閉じる">×</button></div>'
+    +(p.n?barHtml(p)+keysHtml:'<div class="empty">この公園への有効回答はありませんでした。</div>')
+    +'<div class="sv"><a class="btn main" href="'+svUrl(p)+'" target="_blank" rel="noopener">'+ICON_SV+'ストリートビュー</a></div>'
     +commentBlock(no);
-  $('panel').innerHTML=h;$('panel').scrollTop=0;
-  $('back').onclick=()=>{overview();history.replaceState(null,'',location.pathname+location.search);};
+  $('panel').classList.add('show');$('panel').scrollTop=0;
+  if(p.n)fitBar(p);
+  $('close').onclick=closePanel;
   bindComment(no);
-  if(fly)map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16),
-    padding:wide()?{top:0,bottom:0,left:0,right:0}:{top:60,bottom:0,left:0,right:0},duration:600});
+  if(fly){
+    const pad=wide()?{top:0,bottom:0,left:0,right:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--pw'))}
+                    :{top:0,bottom:Math.round(innerHeight*0.58),left:0,right:0};
+    map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16),padding:pad,duration:600});
+  }
   history.replaceState(null,'','#'+no);
 }
-map.on('click',()=>{if(cur){overview();history.replaceState(null,'',location.pathname+location.search);}});
+function closePanel(){
+  if(cur&&pins[cur])pins[cur].classList.remove('sel');cur=null;
+  $('panel').classList.remove('show');
+  map.easeTo({padding:{top:0,bottom:0,left:0,right:0},duration:300});
+  history.replaceState(null,'',location.pathname+location.search);
+}
+map.on('click',()=>{if(cur)closePanel();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))closePanel();});
+addEventListener('resize',()=>{if(cur){const p=PARKS.find(x=>x.no===cur);if(p&&p.n)fitBar(p);}});
 
 /* ===== コメント（Google スプレッドシート / Apps Script） ===== */
-let comments=null; // null=読み込み前, []=読み込み済み
-const nameOf=no=>no===0?'全体':(PARKS.find(p=>p.no===no)||{}).name||'';
+let comments=null; // null=読み込み前
+const nameOf=no=>(PARKS.find(p=>p.no===no)||{}).name||'';
 const fmtTime=s=>{const d=new Date(s);return isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
 function commentBlock(no){
-  const title=no===0?'全体へのコメント':'この公園へのコメント';
-  if(!COMMENT_URL)return '<h3>'+title+'</h3><div class="empty">コメント欄は準備中です</div>';
-  return '<h3>'+title+' <span id="cmN"></span></h3><ul class="cm" id="cmList"></ul>'
+  if(!COMMENT_URL)return '<h3>この公園へのコメント</h3><div class="empty">コメント欄は準備中です</div>';
+  return '<h3>この公園へのコメント <span id="cmN"></span></h3><ul class="cm" id="cmList"></ul>'
     +'<div class="form"><input id="cmWho" maxlength="30" placeholder="お名前・ご所属（任意）" autocomplete="name">'
     +'<textarea id="cmText" maxlength="500" placeholder="ご意見・ご質問など"></textarea>'
     +'<input class="hp" id="cmHp" tabindex="-1" autocomplete="off" aria-hidden="true">'
@@ -278,7 +237,7 @@ function commentBlock(no){
     +'<div class="msg" id="cmMsg"></div></div>';
 }
 function renderComments(no){
-  const ul=$('cmList');if(!ul)return;
+  const ul=$('cmList');if(!ul||no===null)return;
   if(comments===null){ul.innerHTML='<li class="meta">読み込み中…</li>';return;}
   const list=comments.filter(c=>c.no===no).sort((a,b)=>new Date(b.at)-new Date(a.at));
   $('cmN').textContent=list.length?'（'+list.length+'件）':'';
@@ -300,7 +259,7 @@ function bindComment(no){
         body:JSON.stringify({no,name:nameOf(no),who:w.value.trim(),text,hp:$('cmHp').value})});
       const j=await r.json();if(!j.ok)throw new Error(j.error||'error');
       comments=j.comments;t.value='';$('cmCnt').textContent='0 / 500';msg.textContent='送信しました。ありがとうございます。';
-      if(cur===no||(no===0&&cur===null))renderComments(no);
+      if(cur===no)renderComments(no);
     }catch(e){console.error(e);msg.className='msg err';msg.textContent='送信できませんでした。通信状況を確認して、もう一度お試しください。';}
     finally{btn.disabled=false;}
   };
@@ -310,13 +269,12 @@ async function loadComments(){
   try{const r=await fetch(COMMENT_URL+'?action=list&_='+Date.now(),{cache:'no-store'});const j=await r.json();
     if(!j.ok)throw new Error(j.error);comments=j.comments;}
   catch(e){console.error(e);if(comments===null)comments=[];}
-  renderComments(cur===null?0:cur);
+  renderComments(cur);
 }
 
 /* URL の #番号 で公園を開いた状態にできる */
 const h0=parseInt(location.hash.slice(1),10);
-overview();
-if(h0&&PARKS.some(p=>p.no===h0))select(h0,false),map.once('load',()=>select(h0,true));
+if(h0&&PARKS.some(p=>p.no===h0))map.once('load',()=>select(h0,true));
 loadComments();
 setInterval(()=>{if(document.visibilityState==='visible')loadComments();},60e3);
 </script>
